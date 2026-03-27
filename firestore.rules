@@ -1,0 +1,65 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: memories
+    // Document ID: auto-generated
+    // Fields:
+    //   - url: string (required) - The URL of the photo or video.
+    //   - type: string (required, 'image' or 'video') - The type of the work.
+    //   - memoryText: string (required) - The text associated with the memory.
+    //   - viewCount: number (required, 0-5) - How many times the memory has been viewed.
+    //   - isFaded: boolean (required) - Whether the memory has faded away.
+    //   - createdAt: timestamp (required) - When the memory was uploaded.
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+             (request.auth.token.email == "tan471769@gmail.com" && request.auth.token.email_verified == true);
+    }
+
+    function isValidMemory(data) {
+      return data.keys().hasAll(['url', 'type', 'memoryText', 'viewCount', 'isFaded', 'createdAt']) &&
+             data.url is string && data.url.size() > 0 &&
+             data.type in ['image', 'video'] &&
+             data.memoryText is string &&
+             data.viewCount is number && data.viewCount >= 0 && data.viewCount <= 5 &&
+             data.isFaded is bool &&
+             data.createdAt is timestamp;
+    }
+
+    match /memories/{memoryId} {
+      // Anyone can read
+      allow read: if true;
+
+      // Only admin can create
+      allow create: if isAdmin() && isValidMemory(request.resource.data);
+
+      // Anyone can update viewCount, but only admin can update other fields
+      // This allows the "fading" mechanism to work for all viewers
+      allow update: if (
+        // Admin can update anything
+        isAdmin() && isValidMemory(request.resource.data)
+      ) || (
+        // Non-admin can ONLY increment viewCount
+        isValidMemory(request.resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewCount', 'isFaded']) &&
+        request.resource.data.viewCount == resource.data.viewCount + 1 &&
+        (request.resource.data.viewCount == 5 ? request.resource.data.isFaded == true : request.resource.data.isFaded == resource.data.isFaded)
+      );
+
+      // Only admin can delete
+      allow delete: if isAdmin();
+    }
+  }
+}

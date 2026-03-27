@@ -1,0 +1,44 @@
+{
+  "entities": {
+    "Memory": {
+      "title": "Memory",
+      "description": "A visual memory (photo or video) that fades over time.",
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "The URL of the photo or video."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["image", "video"],
+          "description": "The type of the work."
+        },
+        "memoryText": {
+          "type": "string",
+          "description": "The text associated with the memory."
+        },
+        "viewCount": {
+          "type": "integer",
+          "description": "How many times the memory has been viewed (0-5)."
+        },
+        "isFaded": {
+          "type": "boolean",
+          "description": "Whether the memory has faded away."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the memory was uploaded."
+        }
+      },
+      "required": ["url", "type", "memoryText", "viewCount", "isFaded", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/memories/{memoryId}": {
+      "schema": "Memory",
+      "description": "Collection of visual memories."
+    }
+  }
+}
